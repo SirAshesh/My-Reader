@@ -1,0 +1,2425 @@
+import { LineEdit, ScrollView, ListView } from "std-widgets.slint";
+import { Tokens } from "tokens.slint";
+
+export { Tokens }
+
+export struct MangaCard {
+    id: string,
+    title: string,
+    subtitle: string,
+    badge: string,
+    unread-count: int,
+    progress-ratio: float,
+    in-library: bool,
+    is-local: bool,
+    has-cover: bool,
+    cover: image,
+}
+
+export struct MangaGridRow {
+    cards: [MangaCard],
+}
+
+export struct ChapterItem {
+    id: string,
+    name: string,
+    subtitle: string,
+    read: bool,
+    progress: string,
+}
+
+export struct RepoExtensionRow {
+    pkg: string,
+    name: string,
+    lang: string,
+    version: string,
+    apk: string,
+    nsfw: bool,
+    installed: bool,
+    has-icon: bool,
+    icon: image,
+}
+
+export struct RepoEntry {
+    url: string,
+    name: string,
+}
+
+export struct SourceRow {
+    id: string,
+    name: string,
+    lang: string,
+    has-icon: bool,
+    icon: image,
+}
+
+export struct HistoryRow {
+    manga-id: string,
+    manga-title: string,
+    chapter-id: string,
+    chapter-name: string,
+    has-cover: bool,
+    cover: image,
+}
+
+export struct UpdateRow {
+    manga-id: string,
+    manga-title: string,
+    chapter-id: string,
+    chapter-name: string,
+    read: bool,
+    has-cover: bool,
+    cover: image,
+}
+
+export struct WebtoonPageItem {
+    index: int,
+    aspect: float,
+    img: image,
+}
+
+component NavSidebarItem inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> active;
+    in property <bool> collapsed;
+    in property <int> badge-count: 0;
+    callback clicked;
+
+    height: 44px;
+    border-radius: 10px;
+    background: active ? Tokens.primary-container : (ta.has-hover ? Tokens.surface-2 : transparent);
+    animate background { duration: 120ms; }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: collapsed ? 0px : 8px;
+        padding-right: collapsed ? 0px : 10px;
+        spacing: collapsed ? 0px : 12px;
+        alignment: collapsed ? center : start;
+
+        if !collapsed : Rectangle {
+            width: 3px;
+            height: 20px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 2px;
+            background: active ? Tokens.primary : transparent;
+        }
+
+        Image {
+            width: 22px;
+            height: 22px;
+            y: (parent.height - self.height) / 2;
+            source: root.icon;
+            colorize: active ? Tokens.primary : Tokens.text-muted;
+        }
+
+        if !collapsed : Text {
+            text: root.label;
+            color: active ? Tokens.primary-on-container : Tokens.text;
+            font-size: 13px;
+            font-weight: active ? 600 : 500;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+
+        if !collapsed && badge-count > 0 : Rectangle {
+            height: 20px;
+            min-width: 24px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 999px;
+            background: Tokens.primary;
+            HorizontalLayout {
+                padding-left: 6px;
+                padding-right: 6px;
+                Text {
+                    text: badge-count;
+                    color: #FFFFFF;
+                    font-size: 10px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+component BottomNavItem inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> active;
+    in property <int> badge-count: 0;
+    callback clicked;
+
+    horizontal-stretch: 1;
+    height: 64px;
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 4px;
+
+        Rectangle {
+            width: 64px;
+            height: 32px;
+            x: (parent.width - self.width) / 2;
+            border-radius: 999px;
+            background: active ? Tokens.primary-container : transparent;
+
+            Image {
+                width: 22px;
+                height: 22px;
+                source: root.icon;
+                colorize: active ? Tokens.primary : Tokens.text-muted;
+            }
+
+            if badge-count > 0 : Rectangle {
+                x: 38px;
+                y: 2px;
+                height: 16px;
+                min-width: 16px;
+                border-radius: 999px;
+                background: Tokens.primary;
+                Text {
+                    text: badge-count;
+                    color: #FFFFFF;
+                    font-size: 9px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        Text {
+            text: root.label;
+            color: active ? Tokens.primary : Tokens.text-muted;
+            font-size: 11px;
+            font-weight: active ? 600 : 500;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+component ActionButton inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> has-icon: true;
+    in property <bool> primary: false;
+    in property <bool> enabled: true;
+    callback clicked;
+
+    height: 40px;
+    border-radius: 10px;
+    background: Tokens.reader-active ?
+                    (!enabled ? #151922 : primary ? (ta.pressed ? #5A66D6 : Tokens.primary) : (ta.pressed ? #2A3040 : (ta.has-hover ? #262C3A : #1A1E28))) :
+                !enabled ? Tokens.surface-2 :
+                primary ? (ta.pressed ? Tokens.primary-container : Tokens.primary) :
+                          (ta.pressed ? Tokens.border : (ta.has-hover ? Tokens.surface-2 : Tokens.surface));
+    border-width: primary ? 0px : 1px;
+    border-color: Tokens.reader-active ? #2E3445 : Tokens.border;
+    animate background { duration: 120ms; }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 8px;
+        alignment: center;
+
+        if has-icon : Image {
+            width: 16px;
+            height: 16px;
+            y: (parent.height - self.height) / 2;
+            source: root.icon;
+            colorize: Tokens.reader-active ? (!enabled ? #6B7385 : #F1F3F8) : (!enabled ? Tokens.text-muted : (primary ? #FFFFFF : Tokens.text));
+        }
+
+        Text {
+            text: root.label;
+            color: Tokens.reader-active ? (!enabled ? #6B7385 : #F1F3F8) : (!enabled ? Tokens.text-muted : (primary ? #FFFFFF : Tokens.text));
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component FilterChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback clicked;
+
+    height: 32px;
+    border-radius: 999px;
+    background: active ? Tokens.primary-container : (ta.has-hover ? Tokens.surface-2 : Tokens.surface);
+    border-width: 1px;
+    border-color: active ? Tokens.primary : Tokens.border;
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        Text {
+            text: root.label;
+            color: active ? Tokens.primary-on-container : Tokens.text-muted;
+            font-size: 12px;
+            font-weight: active ? 600 : 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component SearchPill inherits Rectangle {
+    in property <string> placeholder: "Cari...";
+    in-out property <string> text;
+    callback edited(string);
+    callback accepted(string);
+
+    height: 44px;
+    border-radius: 999px;
+    background: Tokens.surface-2;
+    border-width: 1px;
+    border-color: ti.has-focus ? Tokens.primary : Tokens.border;
+    clip: true;
+
+    TouchArea {
+        mouse-cursor: MouseCursor.text;
+        clicked => { ti.focus(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 10px;
+
+        Image {
+            width: 17px;
+            height: 17px;
+            y: (parent.height - self.height) / 2;
+            source: @image-url("icons/search.svg");
+            colorize: Tokens.text-muted;
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+
+            if root.text == "" : Text {
+                width: 100%;
+                height: 100%;
+                text: root.placeholder;
+                color: Tokens.text-muted;
+                font-size: 13px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            ti := TextInput {
+                width: 100%;
+                height: 100%;
+                text <=> root.text;
+                color: Tokens.text;
+                font-size: 13px;
+                single-line: true;
+                vertical-alignment: center;
+                edited => { root.edited(self.text); }
+                accepted => { root.accepted(self.text); }
+            }
+        }
+    }
+}
+
+component PosterCard inherits Rectangle {
+    in property <MangaCard> item;
+    callback clicked;
+
+    // 2:3 comic cover poster card
+    height: 290px;
+    border-radius: 10px;
+    background: Tokens.surface;
+    border-width: 1px;
+    border-color: ta.has-hover ? Tokens.primary : Tokens.border;
+    clip: true;
+    animate border-color { duration: 120ms; }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    // Cover artwork filling poster
+    if item.has-cover : Image {
+        width: 100%;
+        height: 100%;
+        source: item.cover;
+        image-fit: cover;
+    }
+
+    if !item.has-cover : Rectangle {
+        width: 100%;
+        height: 100%;
+        background: Tokens.surface-2;
+        Image {
+            width: 36px;
+            height: 36px;
+            source: item.is-local ? @image-url("icons/folder.svg") : @image-url("icons/book-open.svg");
+            colorize: Tokens.text-muted;
+        }
+    }
+
+    // Top-left unread count or saved badge
+    if item.unread-count > 0 || item.in-library : Rectangle {
+        x: 8px;
+        y: 8px;
+        height: 22px;
+        min-width: 28px;
+        border-radius: 6px;
+        background: item.unread-count > 0 ? Tokens.primary : Tokens.primary-container;
+        HorizontalLayout {
+            padding-left: 7px;
+            padding-right: 7px;
+            spacing: 4px;
+            if item.unread-count == 0 : Image {
+                width: 11px;
+                height: 11px;
+                y: (parent.height - self.height) / 2;
+                source: @image-url("icons/check.svg");
+                colorize: Tokens.primary-on-container;
+            }
+            Text {
+                text: item.unread-count > 0 ? item.unread-count : "Tersimpan";
+                color: item.unread-count > 0 ? #FFFFFF : Tokens.primary-on-container;
+                font-size: 11px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    // Top-right source/local badge
+    Rectangle {
+        x: parent.width - self.width - 8px;
+        y: 8px;
+        height: 22px;
+        width: 38px;
+        border-radius: 6px;
+        background: #0B0D12CC;
+        Text {
+            text: item.badge;
+            color: #E8EAF0;
+            font-size: 10px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    // Bottom dark gradient overlay with title (max 2 lines)
+    Rectangle {
+        y: parent.height - 76px;
+        width: 100%;
+        height: 76px;
+        background: @linear-gradient(180deg, #00000000 0%, #090B10CC 45%, #090B10F2 100%);
+
+        VerticalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            padding-bottom: 10px;
+            alignment: end;
+            spacing: 2px;
+
+            Text {
+                text: item.title;
+                color: #F8FAFC;
+                font-size: 13px;
+                font-weight: 600;
+                wrap: word-wrap;
+                overflow: elide;
+                height: 34px;
+            }
+
+            Text {
+                text: item.subtitle;
+                color: #A7B0C2;
+                font-size: 10px;
+                overflow: elide;
+            }
+        }
+    }
+
+    // Thin 3px reading progress bar at bottom edge
+    if item.progress-ratio > 0 : Rectangle {
+        x: 0px;
+        y: parent.height - 3px;
+        width: parent.width * item.progress-ratio;
+        height: 3px;
+        background: Tokens.primary;
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "My-Reader — Pembaca Komik";
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    min-width: 420px;
+    min-height: 540px;
+    background: Tokens.bg;
+    full-screen: is-fullscreen;
+
+    changed reader-open => { Tokens.reader-active = reader-open; }
+
+    // Responsive breakpoints per design.md
+    property <bool> is-compact: root.width < 600px;
+    property <bool> is-medium: root.width >= 600px && root.width < 840px;
+    property <bool> is-expanded-screen: root.width >= 840px;
+
+    // Sidebar state on desktop: 0=Expanded (240px), 1=Collapsed (72px, default slim), 2=Hidden (0px)
+    in-out property <int> sidebar-mode: 1;
+    in-out property <bool> sidebar-overlay-visible: false;
+    in-out property <bool> bottom-bar-hidden: false;
+
+    // Navigation: 0=Pustaka, 1=Jelajah, 2=Pembaruan, 3=Riwayat, 4=Unduhan & Lokal, 5=Pengaturan
+    in-out property <int> active-tab: 0;
+    // Jelajah subtab: 0=Sumber Komik, 1=Extension Mihon
+    in-out property <int> browse-subtab: 0;
+    // Pustaka category chip: 0=Semua, 1=Sedang Dibaca, 2=Selesai, 3=Lokal CBZ
+    in-out property <int> library-category: 0;
+
+    in-out property <bool> detail-open: false;
+    in-out property <bool> reader-open: false;
+    in-out property <bool> reader-hud-visible: true;
+    in-out property <bool> is-fullscreen: false;
+    // 0 = Otomatis (Fit Lebar untuk halaman panjang), 1 = Muat Lebar, 2 = Muat Layar
+    in-out property <int> reader-scale-mode: 0;
+    in-out property <float> reader-zoom: 0.5;
+    in-out property <float> reader-image-aspect: 1.4;
+
+    // Status & Bridge
+    in-out property <string> status-text: "Siap";
+    in-out property <string> bridge-status: "Bridge belum aktif";
+    in-out property <bool> bridge-connected: false;
+    in-out property <bool> bridge-busy: false;
+
+    // Pustaka
+    in-out property <string> library-filter: "";
+    in-out property <[MangaGridRow]> library-rows: [];
+
+    // Lokal & Unduhan
+    in-out property <string> local-folder-path: "";
+    in-out property <[MangaGridRow]> local-rows: [];
+
+    // Jelajah (Sources & Extensions)
+    in-out property <string> repo-url-input: "";
+    in-out property <[RepoEntry]> repo-list: [];
+    in-out property <string> ext-filter-input: "";
+    in-out property <string> ext-lang-filter: "";
+    in-out property <int> ext-status-filter: 0; // 0=Semua, 1=Belum Pasang, 2=Terpasang
+    in-out property <int> ext-nsfw-filter: 0;   // 0=Semua, 1=Non-18+, 2=18+
+    in-out property <[RepoExtensionRow]> repo-extensions: [];
+    in-out property <[SourceRow]> bridge-sources: [];
+    in-out property <string> active-source-id: "";
+    in-out property <string> active-source-name: "Pilih Sumber Komik";
+    in-out property <string> source-search-input: "";
+    in-out property <[MangaGridRow]> catalog-rows: [];
+
+    // Pembaruan & Riwayat
+    in-out property <[UpdateRow]> update-rows: [];
+    in-out property <[HistoryRow]> history-rows: [];
+
+    // Backup & Bridge settings
+    in-out property <string> backup-path-input: "";
+    in-out property <string> backup-summary: "Pilih file backup .tachibk dari Mihon untuk memindahkan koleksi dan riwayat baca.";
+    in-out property <string> suwayomi-url-input: "http://127.0.0.1:4567";
+    in-out property <string> suwayomi-jar-input: "";
+
+    // Detail Komik
+    in-out property <string> detail-manga-id: "";
+    in-out property <string> detail-title: "";
+    in-out property <string> detail-meta: "";
+    in-out property <string> detail-description: "";
+    in-out property <string> detail-chapter-filter: "";
+    in-out property <bool> detail-in-library: false;
+    in-out property <int> detail-reading-mode: 0;
+    in-out property <bool> detail-has-cover: false;
+    in-out property <image> detail-cover;
+    in-out property <[ChapterItem]> detail-chapters: [];
+
+    // Reader
+    in-out property <string> reader-title: "";
+    in-out property <string> reader-chapter-name: "";
+    in-out property <int> reader-mode: 0;
+    in-out property <int> reader-page-index: 0;
+    in-out property <int> reader-total-pages: 0;
+    in-out property <bool> reader-has-next-chapter: false;
+    in-out property <image> reader-current-image;
+    in-out property <[WebtoonPageItem]> reader-webtoon-pages: [];
+
+    // Callbacks into Rust
+    callback filter-library(string);
+    callback set-library-category(int);
+    callback set-sidebar-mode(int);
+    callback set-theme-mode(int);
+    callback open-manga(string);
+    callback pick-local-folder();
+    callback scan-local-folder(string);
+    callback add-repo(string);
+    callback remove-repo(string);
+    callback refresh-all-repos();
+    callback filter-extensions(string);
+    callback install-repo-extension(string, string);
+    callback refresh-bridge-sources();
+    callback open-source-catalog(string, string);
+    callback search-source-catalog(string);
+    callback search-all-sources(string);
+    callback load-popular-catalog();
+    callback refresh-updates();
+    callback mark-all-updates-read();
+    callback resume-history-chapter(string, string); // manga_id, chapter_id
+    callback delete-history-entry(string);
+    callback clear-all-history();
+    callback pick-tachibk-file();
+    callback import-tachibk-file(string);
+    callback test-suwayomi-connection(string);
+    callback start-suwayomi-sidecar(string);
+    callback setup-bridge-auto();
+    callback tab-selected(int);
+    callback pick-suwayomi-jar();
+    callback toggle-library-favorite();
+    callback set-reading-mode(int);
+    callback filter-detail-chapters(string);
+    callback open-chapter(string);
+    callback continue-reading();
+    callback reader-next-page();
+    callback reader-prev-page();
+    callback reader-next-chapter();
+    callback reader-set-mode(int);
+    callback toggle-window-fullscreen();
+    callback close-reader();
+
+    if !reader-open : FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.F11) {
+                root.toggle-window-fullscreen();
+                return accept;
+            }
+            if (event.modifiers.control) {
+                if (event.text == "b" || event.text == "B") {
+                    let next = sidebar-mode == 2 ? 1 : 2;
+                    sidebar-mode = next;
+                    sidebar-overlay-visible = false;
+                    root.set-sidebar-mode(next);
+                    return accept;
+                }
+                if (event.text == "1") { detail-open = false; active-tab = 0; root.tab-selected(0); return accept; }
+                if (event.text == "2") { detail-open = false; active-tab = 1; root.tab-selected(1); return accept; }
+                if (event.text == "3") { detail-open = false; active-tab = 2; root.tab-selected(2); return accept; }
+                if (event.text == "4") { detail-open = false; active-tab = 3; root.tab-selected(3); return accept; }
+                if (event.text == "5") { detail-open = false; active-tab = 4; root.tab-selected(4); return accept; }
+                if (event.text == "6") { detail-open = false; active-tab = 5; root.tab-selected(5); return accept; }
+            }
+            return reject;
+        }
+
+        VerticalLayout {
+            // Top horizontal shell (Sidebar + Content)
+            HorizontalLayout {
+                vertical-stretch: 1;
+
+                // Desktop/Tablet Left Sidebar (not shown in Compact mode)
+                if !is-compact && (is-medium || sidebar-mode != 2) : Rectangle {
+                    width: is-medium ? 72px : (sidebar-mode == 0 ? 240px : (sidebar-mode == 1 ? 72px : 0px));
+                    background: Tokens.surface;
+                    border-width: 1px;
+                    border-color: Tokens.border;
+                    clip: true;
+                    animate width { duration: 200ms; easing: ease-out; }
+
+                    VerticalLayout {
+                        padding: (is-medium || sidebar-mode == 1) ? 10px : 14px;
+                        spacing: 6px;
+
+                        // Logo header
+                        HorizontalLayout {
+                            height: 44px;
+                            spacing: 10px;
+                            alignment: (is-medium || sidebar-mode == 1) ? center : start;
+
+                            Rectangle {
+                                width: 34px;
+                                height: 34px;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 10px;
+                                background: Tokens.primary-container;
+                                border-width: 1px;
+                                border-color: Tokens.primary;
+                                Image {
+                                    width: 18px;
+                                    height: 18px;
+                                    source: @image-url("icons/book-open.svg");
+                                    colorize: Tokens.primary;
+                                }
+                            }
+
+                            if !is-medium && sidebar-mode == 0 : VerticalLayout {
+                                alignment: center;
+                                Text {
+                                    text: "My-Reader";
+                                    color: Tokens.text;
+                                    font-size: 16px;
+                                    font-weight: 700;
+                                }
+                                Text {
+                                    text: "Kompatibel Mihon";
+                                    color: Tokens.text-muted;
+                                    font-size: 11px;
+                                }
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: Tokens.border; }
+                        Rectangle { height: 2px; }
+
+                        NavSidebarItem {
+                            label: "Pustaka";
+                            icon: @image-url("icons/library.svg");
+                            active: active-tab == 0 && !detail-open;
+                            collapsed: is-medium || sidebar-mode == 1;
+                            clicked => { detail-open = false; active-tab = 0; root.tab-selected(0); }
+                        }
+                        NavSidebarItem {
+                            label: "Jelajah";
+                            icon: @image-url("icons/compass.svg");
+                            active: active-tab == 1 && !detail-open;
+                            collapsed: is-medium || sidebar-mode == 1;
+                            clicked => { detail-open = false; active-tab = 1; root.tab-selected(1); }
+                        }
+                        NavSidebarItem {
+                            label: "Pembaruan";
+                            icon: @image-url("icons/bell.svg");
+                            active: active-tab == 2 && !detail-open;
+                            collapsed: is-medium || sidebar-mode == 1;
+                            badge-count: update-rows.length;
+                            clicked => { detail-open = false; active-tab = 2; root.tab-selected(2); }
+                        }
+                        NavSidebarItem {
+                            label: "Riwayat";
+                            icon: @image-url("icons/history.svg");
+                            active: active-tab == 3 && !detail-open;
+                            collapsed: is-medium || sidebar-mode == 1;
+                            clicked => { detail-open = false; active-tab = 3; root.tab-selected(3); }
+                        }
+                        NavSidebarItem {
+                            label: "Unduhan & Lokal";
+                            icon: @image-url("icons/download.svg");
+                            active: active-tab == 4 && !detail-open;
+                            collapsed: is-medium || sidebar-mode == 1;
+                            clicked => { detail-open = false; active-tab = 4; root.tab-selected(4); }
+                        }
+
+                        Rectangle { vertical-stretch: 1; }
+                        Rectangle { height: 1px; background: Tokens.border; }
+
+                        NavSidebarItem {
+                            label: "Pengaturan";
+                            icon: @image-url("icons/settings.svg");
+                            active: active-tab == 5 && !detail-open;
+                            collapsed: is-medium || sidebar-mode == 1;
+                            clicked => { detail-open = false; active-tab = 5; root.tab-selected(5); }
+                        }
+
+                        // Bridge status pill (compact dot when collapsed)
+                        Rectangle {
+                            height: (is-medium || sidebar-mode == 1) ? 34px : 40px;
+                            border-radius: 10px;
+                            background: Tokens.surface-2;
+                            border-width: 1px;
+                            border-color: bridge-connected ? Tokens.success : Tokens.border;
+                            HorizontalLayout {
+                                padding: 8px;
+                                spacing: 8px;
+                                alignment: (is-medium || sidebar-mode == 1) ? center : start;
+                                Rectangle {
+                                    width: 8px;
+                                    height: 8px;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: 4px;
+                                    background: bridge-connected ? Tokens.success : (bridge-busy ? Tokens.warning : Tokens.text-muted);
+                                }
+                                if !is-medium && sidebar-mode == 0 : Text {
+                                    text: bridge-status;
+                                    color: bridge-connected ? Tokens.success : Tokens.text-muted;
+                                    font-size: 11px;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Main Content Column (centered max 1600px on ultra-wide screens)
+                Rectangle {
+                    horizontal-stretch: 1;
+                    background: Tokens.bg;
+
+                    VerticalLayout {
+                        padding: is-compact ? 12px : 20px;
+                        spacing: 14px;
+                        width: min(parent.width, 1600px);
+                        x: (parent.width - self.width) / 2;
+
+                        // Header bar
+                        HorizontalLayout {
+                            height: 42px;
+                            spacing: 10px;
+
+                            if !is-compact && !is-medium && sidebar-mode == 2 : Rectangle {
+                                width: 40px;
+                                height: 40px;
+                                border-radius: 10px;
+                                background: Tokens.surface;
+                                border-width: 1px;
+                                border-color: Tokens.border;
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        sidebar-mode = 1;
+                                        sidebar-overlay-visible = false;
+                                        root.set-sidebar-mode(1);
+                                    }
+                                }
+                                Image {
+                                    width: 20px;
+                                    height: 20px;
+                                    source: @image-url("icons/menu.svg");
+                                    colorize: Tokens.text;
+                                }
+                            }
+
+                            Text {
+                                text: detail-open ? detail-title :
+                                      active-tab == 0 ? "Pustaka" :
+                                      active-tab == 1 ? (browse-subtab == 0 ? "Jelajah Sumber" : "Extension Mihon") :
+                                      active-tab == 2 ? "Pembaruan" :
+                                      active-tab == 3 ? "Riwayat Baca" :
+                                      active-tab == 4 ? "Unduhan & Komik Lokal" : "Pengaturan";
+                                color: Tokens.text;
+                                font-size: is-compact ? 20px : 24px;
+                                font-weight: 600;
+                                horizontal-stretch: 1;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            Rectangle {
+                                height: 30px;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 999px;
+                                background: Tokens.surface;
+                                border-width: 1px;
+                                border-color: Tokens.border;
+                                HorizontalLayout {
+                                    padding-left: 12px;
+                                    padding-right: 12px;
+                                    Text {
+                                        text: status-text;
+                                        color: Tokens.primary;
+                                        font-size: 12px;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                width: 34px;
+                                height: 34px;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 8px;
+                                background: fs-ta.has-hover ? Tokens.surface-2 : Tokens.surface;
+                                border-width: 1px;
+                                border-color: Tokens.border;
+                                fs-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.toggle-window-fullscreen(); }
+                                }
+                                Image {
+                                    width: 16px;
+                                    height: 16px;
+                                    source: is-fullscreen ? @image-url("icons/minimize.svg") : @image-url("icons/maximize.svg");
+                                    colorize: Tokens.text;
+                                }
+                            }
+                        }
+
+                        // ================= DETAIL KOMIK (Two-column on desktop, stacked on mobile) =================
+                        if detail-open && !is-compact && !is-medium : HorizontalLayout {
+                            spacing: 20px;
+                            vertical-stretch: 1;
+
+                            // Left column (330px): Cover + Actions + Info + Sinopsis
+                            Rectangle {
+                                width: 330px;
+                                border-radius: 12px;
+                                background: Tokens.surface;
+                                border-width: 1px;
+                                border-color: Tokens.border;
+
+                                ScrollView {
+                                    VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 12px;
+                                        alignment: start;
+
+                                        HorizontalLayout {
+                                            alignment: center;
+                                            Rectangle {
+                                                width: 180px;
+                                                height: 270px;
+                                                border-radius: 10px;
+                                                background: Tokens.surface-2;
+                                                border-width: 1px;
+                                                border-color: Tokens.border;
+                                                clip: true;
+                                                if detail-has-cover : Image {
+                                                    width: 100%;
+                                                    height: 100%;
+                                                    source: detail-cover;
+                                                    image-fit: cover;
+                                                }
+                                                if !detail-has-cover : Image {
+                                                    width: 44px;
+                                                    height: 44px;
+                                                    source: @image-url("icons/book-open.svg");
+                                                    colorize: Tokens.text-muted;
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            text: detail-title;
+                                            color: Tokens.text;
+                                            font-size: 18px;
+                                            font-weight: 600;
+                                            wrap: word-wrap;
+                                            horizontal-alignment: center;
+                                        }
+
+                                        Text {
+                                            text: detail-meta;
+                                            color: Tokens.primary;
+                                            font-size: 12px;
+                                            wrap: word-wrap;
+                                            horizontal-alignment: center;
+                                        }
+
+                                        ActionButton {
+                                            label: "Lanjutkan Baca";
+                                            icon: @image-url("icons/book-open.svg");
+                                            primary: true;
+                                            clicked => { root.continue-reading(); }
+                                        }
+
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            ActionButton {
+                                                horizontal-stretch: 1;
+                                                label: detail-in-library ? "Di Pustaka" : "Simpan";
+                                                icon: detail-in-library ? @image-url("icons/check.svg") : @image-url("icons/bookmark.svg");
+                                                clicked => { root.toggle-library-favorite(); }
+                                            }
+                                            ActionButton {
+                                                horizontal-stretch: 1;
+                                                label: detail-reading-mode == 0 ? "RTL" : detail-reading-mode == 1 ? "LTR" : "Webtoon";
+                                                icon: @image-url("icons/layers.svg");
+                                                clicked => { root.set-reading-mode(mod(detail-reading-mode + 1, 3)); }
+                                            }
+                                        }
+
+                                        ActionButton {
+                                            label: "Kembali";
+                                            icon: @image-url("icons/arrow-left.svg");
+                                            clicked => { detail-open = false; }
+                                        }
+
+                                        Rectangle { height: 1px; background: Tokens.border; }
+
+                                        Text {
+                                            text: detail-description;
+                                            color: Tokens.text-muted;
+                                            font-size: 13px;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Right column: Chapter search + Chapter list
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 10px;
+
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    Text {
+                                        text: "Daftar Chapter (" + detail-chapters.length + ")";
+                                        color: Tokens.text;
+                                        font-size: 16px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                    }
+                                    Rectangle { horizontal-stretch: 1; }
+                                    SearchPill {
+                                        width: 260px;
+                                        placeholder: "Filter chapter...";
+                                        text <=> detail-chapter-filter;
+                                        edited(v) => { root.filter-detail-chapters(v); }
+                                    }
+                                }
+
+                                ListView {
+                                    vertical-stretch: 1;
+                                    for ch in detail-chapters : Rectangle {
+                                        height: 52px;
+                                        Rectangle {
+                                            height: 46px;
+                                            border-radius: 10px;
+                                            background: cta.has-hover ? Tokens.surface-2 : Tokens.surface;
+                                            border-width: 1px;
+                                            border-color: cta.has-hover ? Tokens.primary : Tokens.border;
+                                            cta := TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { root.open-chapter(ch.id); }
+                                            }
+                                            HorizontalLayout {
+                                                padding-left: 14px;
+                                                padding-right: 14px;
+                                                spacing: 10px;
+                                                Image {
+                                                    width: 16px;
+                                                    height: 16px;
+                                                    y: (parent.height - self.height) / 2;
+                                                    source: ch.read ? @image-url("icons/check.svg") : @image-url("icons/book-open.svg");
+                                                    colorize: ch.read ? Tokens.success : Tokens.text-muted;
+                                                }
+                                                Text {
+                                                    text: ch.name;
+                                                    color: ch.read ? Tokens.text-muted : Tokens.text;
+                                                    font-size: 14px;
+                                                    vertical-alignment: center;
+                                                    horizontal-stretch: 1;
+                                                    overflow: elide;
+                                                }
+                                                Rectangle {
+                                                    height: 24px;
+                                                    min-width: 76px;
+                                                    y: (parent.height - self.height) / 2;
+                                                    border-radius: 999px;
+                                                    background: Tokens.surface-2;
+                                                    HorizontalLayout {
+                                                        padding-left: 10px;
+                                                        padding-right: 10px;
+                                                        Text {
+                                                            text: ch.progress;
+                                                            color: ch.read ? Tokens.success : Tokens.primary;
+                                                            font-size: 11px;
+                                                            font-weight: 600;
+                                                            vertical-alignment: center;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Compact / Mobile Detail View
+                        if detail-open && (is-compact || is-medium) : VerticalLayout {
+                            spacing: 12px;
+                            vertical-stretch: 1;
+
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Rectangle {
+                                    width: 108px;
+                                    height: 162px;
+                                    border-radius: 10px;
+                                    background: Tokens.surface-2;
+                                    clip: true;
+                                    if detail-has-cover : Image {
+                                        width: 100%;
+                                        height: 100%;
+                                        source: detail-cover;
+                                        image-fit: cover;
+                                    }
+                                }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    spacing: 6px;
+                                    Text { text: detail-meta; color: Tokens.primary; font-size: 12px; wrap: word-wrap; }
+                                    Text { text: detail-description; color: Tokens.text-muted; font-size: 12px; wrap: word-wrap; overflow: elide; vertical-stretch: 1; }
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        ActionButton { label: "Kembali"; icon: @image-url("icons/arrow-left.svg"); clicked => { detail-open = false; } }
+                                        ActionButton { label: "Baca"; icon: @image-url("icons/book-open.svg"); primary: true; clicked => { root.continue-reading(); } }
+                                    }
+                                }
+                            }
+
+                            ListView {
+                                vertical-stretch: 1;
+                                for ch in detail-chapters : Rectangle {
+                                    height: 50px;
+                                    Rectangle {
+                                        height: 44px;
+                                        border-radius: 10px;
+                                        background: Tokens.surface;
+                                        border-width: 1px;
+                                        border-color: Tokens.border;
+                                        TouchArea { clicked => { root.open-chapter(ch.id); } }
+                                        HorizontalLayout {
+                                            padding-left: 12px;
+                                            padding-right: 12px;
+                                            spacing: 8px;
+                                            Text { text: ch.name; color: ch.read ? Tokens.text-muted : Tokens.text; font-size: 13px; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+                                            Text { text: ch.progress; color: Tokens.primary; font-size: 11px; vertical-alignment: center; }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ================= TAB 0: PUSTAKA (LIBRARY) =================
+                        if !detail-open && active-tab == 0 : VerticalLayout {
+                            spacing: 12px;
+                            vertical-stretch: 1;
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                SearchPill {
+                                    horizontal-stretch: 1;
+                                    placeholder: "Cari judul komik di Pustaka...";
+                                    text <=> library-filter;
+                                    edited(val) => { root.filter-library(val); }
+                                }
+                            }
+
+                            // Category filter chips
+                            HorizontalLayout {
+                                spacing: 8px;
+                                alignment: start;
+                                FilterChip {
+                                    label: "Semua";
+                                    active: library-category == 0;
+                                    clicked => { library-category = 0; root.set-library-category(0); }
+                                }
+                                FilterChip {
+                                    label: "Sedang Dibaca";
+                                    active: library-category == 1;
+                                    clicked => { library-category = 1; root.set-library-category(1); }
+                                }
+                                FilterChip {
+                                    label: "Selesai";
+                                    active: library-category == 2;
+                                    clicked => { library-category = 2; root.set-library-category(2); }
+                                }
+                                FilterChip {
+                                    label: "Lokal (CBZ)";
+                                    active: library-category == 3;
+                                    clicked => { library-category = 3; root.set-library-category(3); }
+                                }
+                            }
+
+                            if library-rows.length == 0 : Rectangle {
+                                vertical-stretch: 1;
+                                border-radius: 12px;
+                                background: Tokens.surface;
+                                border-width: 1px;
+                                border-color: Tokens.border;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 12px;
+                                    Image {
+                                        width: 44px;
+                                        height: 44px;
+                                        x: (parent.width - self.width) / 2;
+                                        source: @image-url("icons/library.svg");
+                                        colorize: Tokens.text-muted;
+                                    }
+                                    Text {
+                                        text: "Pustaka masih kosong";
+                                        color: Tokens.text;
+                                        font-size: 16px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                    }
+                                    Text {
+                                        text: "Jelajahi sumber komik online, scan komik CBZ lokal, atau import backup .tachibk.";
+                                        color: Tokens.text-muted;
+                                        font-size: 13px;
+                                        horizontal-alignment: center;
+                                    }
+                                    HorizontalLayout {
+                                        alignment: center;
+                                        ActionButton {
+                                            label: "Jelajahi Sumber";
+                                            icon: @image-url("icons/compass.svg");
+                                            primary: true;
+                                            clicked => { active-tab = 1; root.tab-selected(1); }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if library-rows.length > 0 : ListView {
+                                vertical-stretch: 1;
+                                for row in library-rows : Rectangle {
+                                    height: 304px;
+                                    HorizontalLayout {
+                                        spacing: 14px;
+                                        for item in row.cards : PosterCard {
+                                            horizontal-stretch: 1;
+                                            item: item;
+                                            clicked => { root.open-manga(item.id); }
+                                        }
+                                        if row.cards.length < 2 : Rectangle { horizontal-stretch: 1; }
+                                        if row.cards.length < 3 : Rectangle { horizontal-stretch: 1; }
+                                        if row.cards.length < 4 : Rectangle { horizontal-stretch: 1; }
+                                        if row.cards.length < 5 : Rectangle { horizontal-stretch: 1; }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ================= TAB 1: JELAJAH (SUMBER & EXTENSION MIHON) =================
+                        if !detail-open && active-tab == 1 : VerticalLayout {
+                            spacing: 12px;
+                            vertical-stretch: 1;
+
+                            // Subtab chips: Sumber Komik | Extension Mihon
+                            HorizontalLayout {
+                                spacing: 8px;
+                                FilterChip {
+                                    label: "Sumber Komik";
+                                    active: browse-subtab == 0;
+                                    clicked => { browse-subtab = 0; }
+                                }
+                                FilterChip {
+                                    label: "Pasang Extension (Mihon)";
+                                    active: browse-subtab == 1;
+                                    clicked => {
+                                        browse-subtab = 1;
+                                        if (repo-extensions.length == 0) {
+                                            root.refresh-all-repos();
+                                        }
+                                    }
+                                }
+                                Rectangle { horizontal-stretch: 1; }
+                                if !bridge-connected : ActionButton {
+                                    label: bridge-busy ? "Menyiapkan..." : "Aktifkan Bridge (1-Klik)";
+                                    icon: @image-url("icons/zap.svg");
+                                    primary: true;
+                                    enabled: !bridge-busy;
+                                    clicked => { root.setup-bridge-auto(); }
+                                }
+                            }
+
+                            // SUBTAB 0: SUMBER KOMIK
+                            if browse-subtab == 0 : VerticalLayout {
+                                spacing: 12px;
+                                vertical-stretch: 1;
+
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    ActionButton {
+                                        label: "Muat Sumber";
+                                        icon: @image-url("icons/refresh.svg");
+                                        clicked => { root.refresh-bridge-sources(); }
+                                    }
+                                    SearchPill {
+                                        horizontal-stretch: 1;
+                                        placeholder: "Cari judul komik...";
+                                        text <=> source-search-input;
+                                        accepted(q) => { root.search-source-catalog(q); }
+                                    }
+                                    ActionButton {
+                                        label: "Cari";
+                                        icon: @image-url("icons/search.svg");
+                                        primary: true;
+                                        clicked => { root.search-source-catalog(source-search-input); }
+                                    }
+                                    ActionButton {
+                                        label: "Cari Semua";
+                                        icon: @image-url("icons/layers.svg");
+                                        clicked => { root.search-all-sources(source-search-input); }
+                                    }
+                                    ActionButton {
+                                        label: "Populer";
+                                        icon: @image-url("icons/compass.svg");
+                                        clicked => { root.load-popular-catalog(); }
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    spacing: 14px;
+                                    vertical-stretch: 1;
+
+                                    // Sources panel
+                                    Rectangle {
+                                        width: is-compact ? 140px : 240px;
+                                        border-radius: 10px;
+                                        background: Tokens.surface;
+                                        border-width: 1px;
+                                        border-color: Tokens.border;
+                                        clip: true;
+
+                                        ListView {
+                                            for src in bridge-sources : Rectangle {
+                                                height: 54px;
+                                                Rectangle {
+                                                    x: 6px;
+                                                    y: 4px;
+                                                    width: parent.width - 12px;
+                                                    height: 46px;
+                                                    border-radius: 8px;
+                                                    background: src.id == active-source-id ? Tokens.primary-container : (sta.has-hover ? Tokens.surface-2 : transparent);
+                                                    border-width: src.id == active-source-id ? 1px : 0px;
+                                                    border-color: Tokens.primary;
+                                                    sta := TouchArea {
+                                                        mouse-cursor: pointer;
+                                                        clicked => { root.open-source-catalog(src.id, src.name); }
+                                                    }
+                                                    HorizontalLayout {
+                                                        padding-left: 10px;
+                                                        padding-right: 10px;
+                                                        spacing: 10px;
+                                                        Rectangle {
+                                                            width: 28px;
+                                                            height: 28px;
+                                                            y: (parent.height - self.height) / 2;
+                                                            border-radius: 6px;
+                                                            background: Tokens.surface-2;
+                                                            clip: true;
+                                                            if src.has-icon : Image { width: 100%; height: 100%; source: src.icon; image-fit: cover; }
+                                                            if !src.has-icon : Image { width: 16px; height: 16px; source: @image-url("icons/compass.svg"); colorize: Tokens.primary; }
+                                                        }
+                                                        VerticalLayout {
+                                                            alignment: center;
+                                                            horizontal-stretch: 1;
+                                                            Text { text: src.name; color: Tokens.text; font-size: 13px; font-weight: 600; overflow: elide; }
+                                                            Text { text: src.lang; color: Tokens.text-muted; font-size: 11px; }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Catalog poster grid / empty state container (always fills remaining width)
+                                    Rectangle {
+                                        horizontal-stretch: 1;
+                                        vertical-stretch: 1;
+                                        border-radius: 12px;
+                                        background: catalog-rows.length == 0 ? Tokens.surface : transparent;
+                                        border-width: catalog-rows.length == 0 ? 1px : 0px;
+                                        border-color: Tokens.border;
+
+                                        if catalog-rows.length == 0 : VerticalLayout {
+                                            width: 100%;
+                                            height: 100%;
+                                            padding: 24px;
+                                            alignment: center;
+                                            spacing: 10px;
+                                            Image { width: 40px; height: 40px; x: (parent.width - self.width) / 2; source: @image-url("icons/compass.svg"); colorize: Tokens.text-muted; }
+                                            Text {
+                                                text: active-source-id == "" ? "Pilih sumber komik di sebelah kiri" : ("Belum ada komik ditampilkan dari " + active-source-name);
+                                                color: Tokens.text;
+                                                font-size: 15px;
+                                                font-weight: 600;
+                                                horizontal-alignment: center;
+                                                wrap: word-wrap;
+                                            }
+                                            Text {
+                                                text: active-source-id == "" ? "Belum punya sumber? Buka tab 'Pasang Extension (Mihon)' di atas untuk memasang extension." : "Coba kata kunci lain atau klik tombol Populer di atas.";
+                                                color: Tokens.text-muted;
+                                                font-size: 12px;
+                                                horizontal-alignment: center;
+                                                wrap: word-wrap;
+                                            }
+                                        }
+
+                                        if catalog-rows.length > 0 : ListView {
+                                            width: 100%;
+                                            height: 100%;
+                                            for row in catalog-rows : Rectangle {
+                                                height: 304px;
+                                                HorizontalLayout {
+                                                    spacing: 14px;
+                                                    for item in row.cards : PosterCard {
+                                                        horizontal-stretch: 1;
+                                                        item: item;
+                                                        clicked => { root.open-manga(item.id); }
+                                                    }
+                                                    if row.cards.length < 2 : Rectangle { horizontal-stretch: 1; }
+                                                    if row.cards.length < 3 : Rectangle { horizontal-stretch: 1; }
+                                                    if row.cards.length < 4 : Rectangle { horizontal-stretch: 1; }
+                                                    if row.cards.length < 5 : Rectangle { horizontal-stretch: 1; }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // SUBTAB 1: EXTENSION MIHON
+                            if browse-subtab == 1 : VerticalLayout {
+                                spacing: 10px;
+                                vertical-stretch: 1;
+
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    SearchPill {
+                                        horizontal-stretch: 1;
+                                        placeholder: "Cari nama, paket, atau bahasa extension (kelola link repo di Pengaturan)...";
+                                        text <=> ext-filter-input;
+                                        edited(val) => { root.filter-extensions(val); }
+                                    }
+                                    ActionButton {
+                                        label: "Muat Ulang";
+                                        icon: @image-url("icons/refresh.svg");
+                                        clicked => { root.refresh-all-repos(); }
+                                    }
+                                    ActionButton {
+                                        label: "Kelola Repo";
+                                        icon: @image-url("icons/settings.svg");
+                                        clicked => { active-tab = 5; root.tab-selected(5); }
+                                    }
+                                }
+
+                                // Language filter chips
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Text { text: "Bahasa:"; color: Tokens.text-muted; font-size: 12px; vertical-alignment: center; }
+                                    FilterChip { label: "Semua"; active: ext-lang-filter == ""; clicked => { ext-lang-filter = ""; root.filter-extensions(ext-filter-input); } }
+                                    FilterChip { label: "Indonesia (id)"; active: ext-lang-filter == "id"; clicked => { ext-lang-filter = "id"; root.filter-extensions(ext-filter-input); } }
+                                    FilterChip { label: "English (en)"; active: ext-lang-filter == "en"; clicked => { ext-lang-filter = "en"; root.filter-extensions(ext-filter-input); } }
+                                    FilterChip { label: "Multi (all)"; active: ext-lang-filter == "all"; clicked => { ext-lang-filter = "all"; root.filter-extensions(ext-filter-input); } }
+                                    FilterChip { label: "Jepang (ja)"; active: ext-lang-filter == "ja"; clicked => { ext-lang-filter = "ja"; root.filter-extensions(ext-filter-input); } }
+                                    FilterChip { label: "Korea (ko)"; active: ext-lang-filter == "ko"; clicked => { ext-lang-filter = "ko"; root.filter-extensions(ext-filter-input); } }
+                                    FilterChip { label: "Mandarin (zh)"; active: ext-lang-filter == "zh"; clicked => { ext-lang-filter = "zh"; root.filter-extensions(ext-filter-input); } }
+                                    FilterChip { label: "Lainnya"; active: ext-lang-filter == "other"; clicked => { ext-lang-filter = "other"; root.filter-extensions(ext-filter-input); } }
+                                }
+
+                                // Status & 18+ filters
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Text { text: "Status:"; color: Tokens.text-muted; font-size: 12px; vertical-alignment: center; }
+                                    FilterChip { label: "Semua"; active: ext-status-filter == 0; clicked => { ext-status-filter = 0; root.filter-extensions(ext-filter-input); } }
+                                    FilterChip { label: "Belum Pasang"; active: ext-status-filter == 1; clicked => { ext-status-filter = 1; root.filter-extensions(ext-filter-input); } }
+                                    FilterChip { label: "Terpasang"; active: ext-status-filter == 2; clicked => { ext-status-filter = 2; root.filter-extensions(ext-filter-input); } }
+                                    Rectangle { width: 10px; }
+                                    Text { text: "Konten:"; color: Tokens.text-muted; font-size: 12px; vertical-alignment: center; }
+                                    FilterChip { label: "Semua"; active: ext-nsfw-filter == 0; clicked => { ext-nsfw-filter = 0; root.filter-extensions(ext-filter-input); } }
+                                    FilterChip { label: "Non-18+"; active: ext-nsfw-filter == 1; clicked => { ext-nsfw-filter = 1; root.filter-extensions(ext-filter-input); } }
+                                    FilterChip { label: "18+"; active: ext-nsfw-filter == 2; clicked => { ext-nsfw-filter = 2; root.filter-extensions(ext-filter-input); } }
+                                    Rectangle { horizontal-stretch: 1; }
+                                    Text { text: repo-extensions.length + " tampil"; color: Tokens.text-muted; font-size: 12px; vertical-alignment: center; }
+                                }
+
+                                if repo-extensions.length == 0 : Rectangle {
+                                    vertical-stretch: 1;
+                                    border-radius: 12px;
+                                    background: Tokens.surface;
+                                    border-width: 1px;
+                                    border-color: Tokens.border;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        spacing: 8px;
+                                        padding: 24px;
+                                        Image { width: 36px; height: 36px; x: (parent.width - self.width) / 2; source: @image-url("icons/puzzle.svg"); colorize: Tokens.text-muted; }
+                                        Text {
+                                            text: repo-list.length == 0 ? "Belum ada URL repo tersimpan" : "Tidak ada extension yang cocok dengan filter";
+                                            color: Tokens.text;
+                                            font-size: 15px;
+                                            font-weight: 600;
+                                            horizontal-alignment: center;
+                                        }
+                                        Text {
+                                            text: repo-list.length == 0 ? "Tambahkan link repo Mihon di menu Pengaturan." : "Coba ubah filter bahasa, status, atau kata kunci pencarian.";
+                                            color: Tokens.text-muted;
+                                            font-size: 12px;
+                                            horizontal-alignment: center;
+                                        }
+                                    }
+                                }
+
+                                if repo-extensions.length > 0 : ListView {
+                                    vertical-stretch: 1;
+                                    for ext in repo-extensions : Rectangle {
+                                        height: 68px;
+                                        Rectangle {
+                                            height: 62px;
+                                            border-radius: 10px;
+                                            background: Tokens.surface;
+                                            border-width: 1px;
+                                            border-color: Tokens.border;
+
+                                            HorizontalLayout {
+                                                padding-left: 12px;
+                                                padding-right: 12px;
+                                                spacing: 12px;
+
+                                                Rectangle {
+                                                    width: 40px;
+                                                    height: 40px;
+                                                    y: (parent.height - self.height) / 2;
+                                                    border-radius: 10px;
+                                                    background: Tokens.surface-2;
+                                                    clip: true;
+                                                    if ext.has-icon : Image { width: 100%; height: 100%; source: ext.icon; image-fit: cover; }
+                                                    if !ext.has-icon : Image { width: 20px; height: 20px; source: @image-url("icons/puzzle.svg"); colorize: Tokens.text-muted; }
+                                                }
+
+                                                VerticalLayout {
+                                                    horizontal-stretch: 1;
+                                                    alignment: center;
+                                                    spacing: 2px;
+                                                    Text {
+                                                        text: ext.name + (ext.nsfw ? " [18+]" : "");
+                                                        color: Tokens.text;
+                                                        font-size: 14px;
+                                                        font-weight: 600;
+                                                    }
+                                                    Text {
+                                                        text: ext.lang + " • v" + ext.version + " • " + ext.pkg;
+                                                        color: Tokens.text-muted;
+                                                        font-size: 11px;
+                                                        overflow: elide;
+                                                    }
+                                                }
+
+                                                ActionButton {
+                                                    y: (parent.height - self.height) / 2;
+                                                    label: ext.installed ? "Terpasang" : "Pasang";
+                                                    icon: ext.installed ? @image-url("icons/check.svg") : @image-url("icons/download.svg");
+                                                    primary: !ext.installed;
+                                                    clicked => { root.install-repo-extension(ext.apk, ext.pkg); }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ================= TAB 2: PEMBARUAN (UPDATES) =================
+                        if !detail-open && active-tab == 2 : VerticalLayout {
+                            spacing: 12px;
+                            vertical-stretch: 1;
+
+                            HorizontalLayout {
+                                spacing: 8px;
+                                ActionButton {
+                                    label: "Segarkan Pembaruan";
+                                    icon: @image-url("icons/refresh.svg");
+                                    primary: true;
+                                    clicked => { root.refresh-updates(); }
+                                }
+                                ActionButton {
+                                    label: "Tandai Semua Dibaca";
+                                    icon: @image-url("icons/check.svg");
+                                    clicked => { root.mark-all-updates-read(); }
+                                }
+                            }
+
+                            if update-rows.length == 0 : Rectangle {
+                                vertical-stretch: 1;
+                                border-radius: 12px;
+                                background: Tokens.surface;
+                                border-width: 1px;
+                                border-color: Tokens.border;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 10px;
+                                    Image { width: 42px; height: 42px; x: (parent.width - self.width) / 2; source: @image-url("icons/bell.svg"); colorize: Tokens.text-muted; }
+                                    Text { text: "Belum ada pembaruan chapter"; color: Tokens.text; font-size: 16px; font-weight: 600; horizontal-alignment: center; }
+                                    Text { text: "Simpan komik ke Pustaka untuk melihat daftar chapter terbarunya di sini."; color: Tokens.text-muted; font-size: 12px; horizontal-alignment: center; }
+                                }
+                            }
+
+                            if update-rows.length > 0 : ListView {
+                                vertical-stretch: 1;
+                                for upd in update-rows : Rectangle {
+                                    height: 80px;
+                                    Rectangle {
+                                        height: 72px;
+                                        border-radius: 10px;
+                                        background: Tokens.surface;
+                                        border-width: 1px;
+                                        border-color: Tokens.border;
+                                        TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.resume-history-chapter(upd.manga-id, upd.chapter-id); }
+                                        }
+                                        HorizontalLayout {
+                                            padding: 10px;
+                                            spacing: 12px;
+                                            Rectangle {
+                                                width: 40px;
+                                                height: 52px;
+                                                border-radius: 6px;
+                                                background: Tokens.surface-2;
+                                                clip: true;
+                                                if upd.has-cover : Image { width: 100%; height: 100%; source: upd.cover; image-fit: cover; }
+                                                if !upd.has-cover : Image { width: 18px; height: 18px; source: @image-url("icons/book-open.svg"); colorize: Tokens.text-muted; }
+                                            }
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                alignment: center;
+                                                spacing: 2px;
+                                                Text { text: upd.manga-title; color: Tokens.text; font-size: 14px; font-weight: 600; overflow: elide; }
+                                                Text { text: upd.chapter-name; color: upd.read ? Tokens.text-muted : Tokens.primary; font-size: 12px; overflow: elide; }
+                                            }
+                                            if !upd.read : Rectangle {
+                                                width: 8px;
+                                                height: 8px;
+                                                y: (parent.height - self.height) / 2;
+                                                border-radius: 4px;
+                                                background: Tokens.primary;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ================= TAB 3: RIWAYAT (HISTORY) =================
+                        if !detail-open && active-tab == 3 : VerticalLayout {
+                            spacing: 12px;
+                            vertical-stretch: 1;
+
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Rectangle { horizontal-stretch: 1; }
+                                ActionButton {
+                                    label: "Bersihkan Riwayat";
+                                    icon: @image-url("icons/trash.svg");
+                                    clicked => { root.clear-all-history(); }
+                                }
+                            }
+
+                            if history-rows.length == 0 : Rectangle {
+                                vertical-stretch: 1;
+                                border-radius: 12px;
+                                background: Tokens.surface;
+                                border-width: 1px;
+                                border-color: Tokens.border;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 10px;
+                                    Image { width: 42px; height: 42px; x: (parent.width - self.width) / 2; source: @image-url("icons/history.svg"); colorize: Tokens.text-muted; }
+                                    Text { text: "Riwayat baca masih kosong"; color: Tokens.text; font-size: 16px; font-weight: 600; horizontal-alignment: center; }
+                                    Text { text: "Komik dan chapter yang terakhir kamu baca akan muncul di sini."; color: Tokens.text-muted; font-size: 12px; horizontal-alignment: center; }
+                                }
+                            }
+
+                            if history-rows.length > 0 : ListView {
+                                vertical-stretch: 1;
+                                for h in history-rows : Rectangle {
+                                    height: 82px;
+                                    Rectangle {
+                                        height: 74px;
+                                        border-radius: 10px;
+                                        background: Tokens.surface;
+                                        border-width: 1px;
+                                        border-color: Tokens.border;
+                                        HorizontalLayout {
+                                            padding: 10px;
+                                            spacing: 12px;
+                                            Rectangle {
+                                                width: 40px;
+                                                height: 54px;
+                                                border-radius: 6px;
+                                                background: Tokens.surface-2;
+                                                clip: true;
+                                                if h.has-cover : Image { width: 100%; height: 100%; source: h.cover; image-fit: cover; }
+                                                if !h.has-cover : Image { width: 18px; height: 18px; source: @image-url("icons/book-open.svg"); colorize: Tokens.text-muted; }
+                                            }
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                alignment: center;
+                                                spacing: 2px;
+                                                Text { text: h.manga-title; color: Tokens.text; font-size: 14px; font-weight: 600; overflow: elide; }
+                                                Text { text: h.chapter-name; color: Tokens.text-muted; font-size: 12px; overflow: elide; }
+                                            }
+                                            ActionButton {
+                                                y: (parent.height - self.height) / 2;
+                                                label: "Lanjutkan";
+                                                icon: @image-url("icons/book-open.svg");
+                                                primary: true;
+                                                clicked => { root.resume-history-chapter(h.manga-id, h.chapter-id); }
+                                            }
+                                            ActionButton {
+                                                y: (parent.height - self.height) / 2;
+                                                label: "Hapus";
+                                                icon: @image-url("icons/trash.svg");
+                                                clicked => { root.delete-history-entry(h.manga-id); }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ================= TAB 4: UNDUHAN & KOMIK LOKAL =================
+                        if !detail-open && active-tab == 4 : VerticalLayout {
+                            spacing: 12px;
+                            vertical-stretch: 1;
+
+                            HorizontalLayout {
+                                spacing: 8px;
+                                LineEdit {
+                                    placeholder-text: "Folder komik lokal (.cbz / .zip / folder gambar)...";
+                                    text <=> local-folder-path;
+                                }
+                                ActionButton {
+                                    label: "Pilih Folder";
+                                    icon: @image-url("icons/folder.svg");
+                                    clicked => { root.pick-local-folder(); }
+                                }
+                                ActionButton {
+                                    label: "Scan";
+                                    icon: @image-url("icons/refresh.svg");
+                                    primary: true;
+                                    clicked => { root.scan-local-folder(local-folder-path); }
+                                }
+                            }
+
+                            if local-rows.length == 0 : Rectangle {
+                                vertical-stretch: 1;
+                                border-radius: 12px;
+                                background: Tokens.surface;
+                                border-width: 1px;
+                                border-color: Tokens.border;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 10px;
+                                    Image { width: 42px; height: 42px; x: (parent.width - self.width) / 2; source: @image-url("icons/folder.svg"); colorize: Tokens.text-muted; }
+                                    Text { text: "Belum ada komik lokal"; color: Tokens.text; font-size: 16px; font-weight: 600; horizontal-alignment: center; }
+                                    Text { text: "Pilih folder berisi file .cbz / .zip / gambar untuk dibaca langsung tanpa koneksi internet."; color: Tokens.text-muted; font-size: 12px; horizontal-alignment: center; }
+                                }
+                            }
+
+                            if local-rows.length > 0 : ListView {
+                                vertical-stretch: 1;
+                                for row in local-rows : Rectangle {
+                                    height: 304px;
+                                    HorizontalLayout {
+                                        spacing: 14px;
+                                        for item in row.cards : PosterCard {
+                                            horizontal-stretch: 1;
+                                            item: item;
+                                            clicked => { root.open-manga(item.id); }
+                                        }
+                                        if row.cards.length < 2 : Rectangle { horizontal-stretch: 1; }
+                                        if row.cards.length < 3 : Rectangle { horizontal-stretch: 1; }
+                                        if row.cards.length < 4 : Rectangle { horizontal-stretch: 1; }
+                                        if row.cards.length < 5 : Rectangle { horizontal-stretch: 1; }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ================= TAB 5: PENGATURAN =================
+                        if !detail-open && active-tab == 5 : ScrollView {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                spacing: 14px;
+                                alignment: start;
+
+                                // Grup 1: Tampilan (Tema & Sidebar)
+                                Rectangle {
+                                    border-radius: 12px;
+                                    background: Tokens.surface;
+                                    border-width: 1px;
+                                    border-color: Tokens.border;
+                                    VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 12px;
+                                        Text { text: "Tampilan"; color: Tokens.text; font-size: 16px; font-weight: 600; }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            Text { text: "Tema Aplikasi:"; color: Tokens.text-muted; font-size: 13px; vertical-alignment: center; }
+                                            FilterChip { label: "Dark"; active: Tokens.theme-mode == 0; clicked => { Tokens.theme-mode = 0; root.set-theme-mode(0); } }
+                                            FilterChip { label: "AMOLED"; active: Tokens.theme-mode == 1; clicked => { Tokens.theme-mode = 1; root.set-theme-mode(1); } }
+                                            FilterChip { label: "Light"; active: Tokens.theme-mode == 2; clicked => { Tokens.theme-mode = 2; root.set-theme-mode(2); } }
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            Text { text: "Sidebar Desktop (Ctrl+B):"; color: Tokens.text-muted; font-size: 13px; vertical-alignment: center; }
+                                            FilterChip { label: "Lebar (240px)"; active: sidebar-mode == 0; clicked => { sidebar-mode = 0; root.set-sidebar-mode(0); } }
+                                            FilterChip { label: "Ramping (72px)"; active: sidebar-mode == 1; clicked => { sidebar-mode = 1; root.set-sidebar-mode(1); } }
+                                            FilterChip { label: "Sembunyi"; active: sidebar-mode == 2; clicked => { sidebar-mode = 2; root.set-sidebar-mode(2); } }
+                                        }
+                                    }
+                                }
+
+                                // Grup 2: Extension Bridge (Windows)
+                                Rectangle {
+                                    border-radius: 12px;
+                                    background: Tokens.surface;
+                                    border-width: 1px;
+                                    border-color: Tokens.border;
+                                    VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 12px;
+                                        Text { text: "Extension Bridge (Windows)"; color: Tokens.text; font-size: 16px; font-weight: 600; }
+                                        Text {
+                                            text: "Bridge menjalankan extension Mihon di latar belakang. Cukup klik 1 kali, selanjutnya akan menyala otomatis saat aplikasi dibuka.";
+                                            color: Tokens.text-muted;
+                                            font-size: 12px;
+                                            wrap: word-wrap;
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            ActionButton {
+                                                label: bridge-busy ? "Menyiapkan Bridge..." : (bridge-connected ? "Bridge Sudah Aktif" : "Aktifkan Bridge Otomatis (1-Klik)");
+                                                icon: bridge-connected ? @image-url("icons/check.svg") : @image-url("icons/zap.svg");
+                                                primary: !bridge-connected;
+                                                enabled: !bridge-busy;
+                                                clicked => { root.setup-bridge-auto(); }
+                                            }
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            LineEdit { placeholder-text: "URL Suwayomi (http://127.0.0.1:4567)"; text <=> suwayomi-url-input; }
+                                            ActionButton { label: "Tes Koneksi"; icon: @image-url("icons/refresh.svg"); clicked => { root.test-suwayomi-connection(suwayomi-url-input); } }
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            LineEdit { placeholder-text: "Lokasi Suwayomi-Server.jar"; text <=> suwayomi-jar-input; }
+                                            ActionButton { label: "Pilih JAR"; icon: @image-url("icons/folder.svg"); clicked => { root.pick-suwayomi-jar(); } }
+                                            ActionButton { label: "Jalankan Lokal"; icon: @image-url("icons/zap.svg"); clicked => { root.start-suwayomi-sidecar(suwayomi-jar-input); } }
+                                        }
+                                    }
+                                }
+
+                                // Grup 3: Cadangan & Pulihkan (.tachibk)
+                                Rectangle {
+                                    border-radius: 12px;
+                                    background: Tokens.surface;
+                                    border-width: 1px;
+                                    border-color: Tokens.border;
+                                    VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 10px;
+                                        Text { text: "Cadangan & Pulihkan (Mihon .tachibk)"; color: Tokens.text; font-size: 16px; font-weight: 600; }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            LineEdit { placeholder-text: "Lokasi file backup .tachibk..."; text <=> backup-path-input; }
+                                            ActionButton { label: "Pilih File"; icon: @image-url("icons/folder.svg"); clicked => { root.pick-tachibk-file(); } }
+                                            ActionButton { label: "Import Backup"; icon: @image-url("icons/backup.svg"); primary: true; clicked => { root.import-tachibk-file(backup-path-input); } }
+                                        }
+                                        Text { text: backup-summary; color: Tokens.text-muted; font-size: 12px; wrap: word-wrap; }
+                                    }
+                                }
+
+                                // Grup 4: Repository Extension Mihon (Multi-Repo)
+                                Rectangle {
+                                    border-radius: 12px;
+                                    background: Tokens.surface;
+                                    border-width: 1px;
+                                    border-color: Tokens.border;
+                                    VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 10px;
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            Text { text: "Repository Extension (Mihon)"; color: Tokens.text; font-size: 16px; font-weight: 600; horizontal-stretch: 1; vertical-alignment: center; }
+                                            ActionButton { label: "Muat Ulang Semua"; icon: @image-url("icons/refresh.svg"); clicked => { root.refresh-all-repos(); } }
+                                        }
+                                        Text {
+                                            text: "Tambahkan satu atau lebih URL repository Mihon (index.pb / index.min.json). Semua extension dari repo di bawah akan digabungkan.";
+                                            color: Tokens.text-muted;
+                                            font-size: 12px;
+                                            wrap: word-wrap;
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            LineEdit {
+                                                placeholder-text: "Tambah URL Repo baru (contoh: https://.../index.pb)";
+                                                text <=> repo-url-input;
+                                                accepted(u) => { root.add-repo(u); }
+                                            }
+                                            ActionButton {
+                                                label: "Tambah Repo";
+                                                icon: @image-url("icons/download.svg");
+                                                primary: true;
+                                                clicked => { root.add-repo(repo-url-input); }
+                                            }
+                                        }
+                                        for repo in repo-list : Rectangle {
+                                            height: 52px;
+                                            border-radius: 8px;
+                                            background: Tokens.surface-2;
+                                            border-width: 1px;
+                                            border-color: Tokens.border;
+                                            HorizontalLayout {
+                                                padding-left: 12px;
+                                                padding-right: 10px;
+                                                spacing: 10px;
+                                                VerticalLayout {
+                                                    horizontal-stretch: 1;
+                                                    alignment: center;
+                                                    spacing: 2px;
+                                                    Text { text: repo.name; color: Tokens.text; font-size: 13px; font-weight: 600; overflow: elide; }
+                                                    Text { text: repo.url; color: Tokens.text-muted; font-size: 11px; overflow: elide; }
+                                                }
+                                                ActionButton {
+                                                    y: (parent.height - self.height) / 2;
+                                                    label: "Hapus";
+                                                    icon: @image-url("icons/trash.svg");
+                                                    clicked => { root.remove-repo(repo.url); }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Thin left-edge hover handle when Sidebar is Hidden on desktop
+                    if !is-compact && !is-medium && sidebar-mode == 2 : Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        width: 8px;
+                        height: parent.height;
+                        background: edge-ta.has-hover ? Tokens.primary : transparent;
+                        edge-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { sidebar-overlay-visible = true; }
+                        }
+                    }
+
+                    // Overlay Sidebar when revealed from Hidden state
+                    if !is-compact && !is-medium && sidebar-mode == 2 && sidebar-overlay-visible : Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        background: #00000080;
+                        TouchArea {
+                            clicked => { sidebar-overlay-visible = false; }
+                        }
+                        Rectangle {
+                            x: 0px;
+                            y: 0px;
+                            width: 240px;
+                            height: parent.height;
+                            background: Tokens.surface;
+                            border-width: 1px;
+                            border-color: Tokens.border;
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 6px;
+                                NavSidebarItem { label: "Pustaka"; icon: @image-url("icons/library.svg"); active: active-tab == 0; collapsed: false; clicked => { sidebar-overlay-visible = false; detail-open = false; active-tab = 0; root.tab-selected(0); } }
+                                NavSidebarItem { label: "Jelajah"; icon: @image-url("icons/compass.svg"); active: active-tab == 1; collapsed: false; clicked => { sidebar-overlay-visible = false; detail-open = false; active-tab = 1; root.tab-selected(1); } }
+                                NavSidebarItem { label: "Pembaruan"; icon: @image-url("icons/bell.svg"); active: active-tab == 2; collapsed: false; clicked => { sidebar-overlay-visible = false; detail-open = false; active-tab = 2; root.tab-selected(2); } }
+                                NavSidebarItem { label: "Riwayat"; icon: @image-url("icons/history.svg"); active: active-tab == 3; collapsed: false; clicked => { sidebar-overlay-visible = false; detail-open = false; active-tab = 3; root.tab-selected(3); } }
+                                NavSidebarItem { label: "Unduhan & Lokal"; icon: @image-url("icons/download.svg"); active: active-tab == 4; collapsed: false; clicked => { sidebar-overlay-visible = false; detail-open = false; active-tab = 4; root.tab-selected(4); } }
+                                Rectangle { vertical-stretch: 1; }
+                                NavSidebarItem { label: "Pengaturan"; icon: @image-url("icons/settings.svg"); active: active-tab == 5; collapsed: false; clicked => { sidebar-overlay-visible = false; detail-open = false; active-tab = 5; root.tab-selected(5); } }
+                                NavSidebarItem { label: "Tampilkan Permanen"; icon: @image-url("icons/sidebar.svg"); active: false; collapsed: false; clicked => { sidebar-overlay-visible = false; sidebar-mode = 1; root.set-sidebar-mode(1); } }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Mobile Compact Bottom Navigation Bar (64px)
+            if is-compact && !bottom-bar-hidden : Rectangle {
+                height: 64px;
+                background: Tokens.surface;
+                border-width: 1px;
+                border-color: Tokens.border;
+
+                HorizontalLayout {
+                    BottomNavItem {
+                        label: "Pustaka";
+                        icon: @image-url("icons/library.svg");
+                        active: active-tab == 0 && !detail-open;
+                        clicked => { detail-open = false; active-tab = 0; root.tab-selected(0); }
+                    }
+                    BottomNavItem {
+                        label: "Jelajah";
+                        icon: @image-url("icons/compass.svg");
+                        active: active-tab == 1 && !detail-open;
+                        clicked => { detail-open = false; active-tab = 1; root.tab-selected(1); }
+                    }
+                    BottomNavItem {
+                        label: "Update";
+                        icon: @image-url("icons/bell.svg");
+                        active: active-tab == 2 && !detail-open;
+                        badge-count: update-rows.length;
+                        clicked => { detail-open = false; active-tab = 2; root.tab-selected(2); }
+                    }
+                    BottomNavItem {
+                        label: "Unduh";
+                        icon: @image-url("icons/download.svg");
+                        active: active-tab == 4 && !detail-open;
+                        clicked => { detail-open = false; active-tab = 4; root.tab-selected(4); }
+                    }
+                    BottomNavItem {
+                        label: "Lainnya";
+                        icon: @image-url("icons/more.svg");
+                        active: (active-tab == 3 || active-tab == 5) && !detail-open;
+                        clicked => { detail-open = false; active-tab = (active-tab == 5 ? 3 : 5); root.tab-selected(active-tab); }
+                    }
+                }
+            }
+        }
+    }
+
+    // ================= FULLSCREEN READER OVERLAY (design.md Section 6) =================
+    if reader-open : FocusScope {
+        Timer {
+            interval: 3s;
+            running: reader-open && reader-hud-visible;
+            triggered() => {
+                reader-hud-visible = false;
+            }
+        }
+
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (is-fullscreen) { is-fullscreen = false; }
+                else { root.close-reader(); }
+                return accept;
+            }
+            if (event.text == "m" || event.text == "M") {
+                reader-hud-visible = !reader-hud-visible;
+                return accept;
+            }
+            if (event.text == "f" || event.text == "F" || event.text == Key.F11) {
+                root.toggle-window-fullscreen();
+                return accept;
+            }
+            if (event.text == "]") {
+                root.reader-next-chapter();
+                return accept;
+            }
+            if (event.text == "+" || event.text == "=") {
+                reader-zoom = min(2.0, reader-zoom + 0.05);
+                return accept;
+            }
+            if (event.text == "-" || event.text == "_") {
+                reader-zoom = max(0.1, reader-zoom - 0.05);
+                return accept;
+            }
+            if (event.text == "0") {
+                reader-zoom = 0.5;
+                return accept;
+            }
+            if (reader-mode == 2) {
+                if (event.text == Key.DownArrow || event.text == Key.Space) {
+                    webtoon-scroll.content-y = max(-(max(0px, webtoon-scroll.content-height - webtoon-scroll.height)), webtoon-scroll.content-y - 360px);
+                    reader-hud-visible = false;
+                    return accept;
+                }
+                if (event.text == Key.UpArrow) {
+                    webtoon-scroll.content-y = min(0px, webtoon-scroll.content-y + 360px);
+                    reader-hud-visible = false;
+                    return accept;
+                }
+                return reject;
+            }
+            if (reader-mode == 0) {
+                if (event.text == Key.LeftArrow || event.text == "a" || event.text == "A" || event.text == Key.Space) {
+                    root.reader-next-page();
+                    return accept;
+                }
+                if (event.text == Key.RightArrow || event.text == "d" || event.text == "D") {
+                    root.reader-prev-page();
+                    return accept;
+                }
+            } else {
+                if (event.text == Key.RightArrow || event.text == "d" || event.text == "D" || event.text == Key.DownArrow || event.text == Key.Space) {
+                    root.reader-next-page();
+                    return accept;
+                }
+                if (event.text == Key.LeftArrow || event.text == "a" || event.text == "A" || event.text == Key.UpArrow) {
+                    root.reader-prev-page();
+                    return accept;
+                }
+            }
+            return reject;
+        }
+
+        Rectangle {
+            background: #000000;
+            property <bool> use-scroll-width: reader-scale-mode == 1 || (reader-scale-mode == 0 && reader-image-aspect > 1.75) || reader-zoom > 1.01;
+
+            // Paged Reader (LTR / RTL) - Fit Screen when standard page & zoom <= 1.0
+            if reader-mode != 2 && !use-scroll-width : Rectangle {
+                width: 100%;
+                height: 100%;
+                background: #000000;
+
+                Image {
+                    width: parent.width * reader-zoom;
+                    height: parent.height * reader-zoom;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    source: reader-current-image;
+                    image-fit: contain;
+                }
+
+                // 3 tap zones: Left | Center (toggle HUD) | Right
+                HorizontalLayout {
+                    TouchArea {
+                        horizontal-stretch: 1;
+                        clicked => {
+                            if (reader-mode == 0) { root.reader-next-page(); }
+                            else { root.reader-prev-page(); }
+                        }
+                    }
+                    TouchArea {
+                        horizontal-stretch: 1;
+                        clicked => { reader-hud-visible = !reader-hud-visible; }
+                    }
+                    TouchArea {
+                        horizontal-stretch: 1;
+                        clicked => {
+                            if (reader-mode == 0) { root.reader-prev-page(); }
+                            else { root.reader-next-page(); }
+                        }
+                    }
+                }
+            }
+
+            // Paged Reader - Scrollable Full Screen Width
+            if reader-mode != 2 && use-scroll-width : Rectangle {
+                width: 100%;
+                height: 100%;
+                background: #000000;
+
+                ScrollView {
+                    width: 100%;
+                    height: 100%;
+                    scrolled => {
+                        if (reader-hud-visible) { reader-hud-visible = false; }
+                    }
+                    VerticalLayout {
+                        alignment: start;
+                        width: max(root.width, root.width * reader-zoom);
+                        Rectangle {
+                            width: parent.width;
+                            height: root.width * reader-zoom * reader-image-aspect;
+                            background: #000000;
+                            Image {
+                                width: root.width * reader-zoom;
+                                height: parent.height;
+                                x: (parent.width - self.width) / 2;
+                                source: reader-current-image;
+                                image-fit: fill;
+                            }
+                            TouchArea {
+                                clicked => { reader-hud-visible = !reader-hud-visible; }
+                            }
+                        }
+                    }
+                }
+
+                // Subtle edge tap zones for page switching while preserving center scroll
+                TouchArea {
+                    x: 0px;
+                    y: 60px;
+                    width: 64px;
+                    height: parent.height - 120px;
+                    clicked => {
+                        if (reader-mode == 0) { root.reader-next-page(); }
+                        else { root.reader-prev-page(); }
+                    }
+                }
+                TouchArea {
+                    x: parent.width - 64px;
+                    y: 60px;
+                    width: 64px;
+                    height: parent.height - 120px;
+                    clicked => {
+                        if (reader-mode == 0) { root.reader-prev-page(); }
+                        else { root.reader-next-page(); }
+                    }
+                }
+            }
+
+            // Webtoon Vertical Strip Reader (Full Screen Width, Auto-Hide on Scroll)
+            webtoon-scroll := ScrollView {
+                visible: reader-mode == 2;
+                width: 100%;
+                height: 100%;
+                scrolled => {
+                    if (reader-hud-visible) { reader-hud-visible = false; }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 0px;
+                    width: max(root.width, root.width * reader-zoom);
+                    for page in reader-webtoon-pages : Rectangle {
+                        width: parent.width;
+                        height: root.width * reader-zoom * page.aspect;
+                        background: #000000;
+                        Image {
+                            width: root.width * reader-zoom;
+                            height: parent.height;
+                            x: (parent.width - self.width) / 2;
+                            source: page.img;
+                            image-fit: fill;
+                        }
+                        TouchArea {
+                            clicked => { reader-hud-visible = !reader-hud-visible; }
+                        }
+                    }
+                    if reader-has-next-chapter : Rectangle {
+                        width: parent.width;
+                        height: 220px;
+                        VerticalLayout {
+                            alignment: start;
+                            padding-top: 36px;
+                            spacing: 10px;
+                            Text {
+                                text: "Akhir Chapter";
+                                color: #9AA3B5;
+                                font-size: 13px;
+                                horizontal-alignment: center;
+                            }
+                            HorizontalLayout {
+                                alignment: center;
+                                ActionButton {
+                                    label: "Lanjut Chapter Berikutnya";
+                                    icon: @image-url("icons/arrow-right.svg");
+                                    primary: true;
+                                    clicked => { root.reader-next-chapter(); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Subtle corner page counter when HUD is hidden
+            if !reader-hud-visible : Rectangle {
+                x: parent.width - self.width - 14px;
+                y: parent.height - self.height - 14px;
+                height: 24px;
+                width: 92px;
+                border-radius: 999px;
+                background: #000000B0;
+                Text {
+                    text: reader-mode == 2 ? (reader-webtoon-pages.length + " / " + reader-total-pages + " hal") : ((reader-page-index + 1) + " / " + reader-total-pages);
+                    color: #E8EAF0;
+                    font-size: 11px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            // Top-edge hover/click zone to reveal HUD when hidden
+            if !reader-hud-visible : TouchArea {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: 16px;
+                clicked => { reader-hud-visible = true; }
+                moved => { reader-hud-visible = true; }
+            }
+
+            // Top Reader Bar (56px, #000000D9) with smooth fade
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: 56px;
+                background: #000000D9;
+                border-width: 0px;
+                opacity: reader-hud-visible ? 1.0 : 0.0;
+                visible: self.opacity > 0.01;
+                animate opacity { duration: 150ms; }
+
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 8px;
+
+                    ActionButton {
+                        y: (parent.height - self.height) / 2;
+                        label: "Tutup";
+                        icon: @image-url("icons/arrow-left.svg");
+                        clicked => { root.close-reader(); }
+                    }
+
+                    Text {
+                        text: reader-title + " · " + reader-chapter-name;
+                        color: #E8EAF0;
+                        font-size: 14px;
+                        font-weight: 600;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    // Zoom controls (10% - 200%)
+                    ActionButton {
+                        y: (parent.height - self.height) / 2;
+                        label: "-";
+                        has-icon: false;
+                        clicked => { reader-zoom = max(0.1, reader-zoom - 0.05); }
+                    }
+                    ActionButton {
+                        y: (parent.height - self.height) / 2;
+                        label: Math.round(reader-zoom * 100) + "%";
+                        has-icon: false;
+                        clicked => { reader-zoom = 0.5; }
+                    }
+                    ActionButton {
+                        y: (parent.height - self.height) / 2;
+                        label: "+";
+                        has-icon: false;
+                        clicked => { reader-zoom = min(2.0, reader-zoom + 0.05); }
+                    }
+
+                    if reader-mode != 2 : ActionButton {
+                        y: (parent.height - self.height) / 2;
+                        label: reader-scale-mode == 0 ? "Otomatis" : reader-scale-mode == 1 ? "Muat Lebar" : "Muat Layar";
+                        icon: @image-url("icons/compass.svg");
+                        clicked => { reader-scale-mode = mod(reader-scale-mode + 1, 3); }
+                    }
+
+                    ActionButton {
+                        y: (parent.height - self.height) / 2;
+                        label: reader-mode == 0 ? "RTL" : reader-mode == 1 ? "LTR" : "Webtoon";
+                        icon: @image-url("icons/layers.svg");
+                        clicked => { root.reader-set-mode(mod(reader-mode + 1, 3)); }
+                    }
+
+                    ActionButton {
+                        y: (parent.height - self.height) / 2;
+                        label: is-fullscreen ? "Normal" : "Layar Penuh";
+                        icon: is-fullscreen ? @image-url("icons/minimize.svg") : @image-url("icons/maximize.svg");
+                        clicked => { root.toggle-window-fullscreen(); }
+                    }
+                }
+            }
+
+            // Bottom Reader Bar (56px, #000000D9) with smooth fade
+            Rectangle {
+                x: 0px;
+                y: parent.height - 56px;
+                width: parent.width;
+                height: 56px;
+                background: #000000D9;
+                border-width: 0px;
+                opacity: reader-hud-visible ? 1.0 : 0.0;
+                visible: self.opacity > 0.01;
+                animate opacity { duration: 150ms; }
+
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 12px;
+
+                    if reader-mode != 2 : ActionButton {
+                        y: (parent.height - self.height) / 2;
+                        label: "Prev";
+                        icon: @image-url("icons/arrow-left.svg");
+                        clicked => { root.reader-prev-page(); }
+                    }
+
+                    if reader-mode != 2 : Rectangle {
+                        horizontal-stretch: 1;
+                        height: 6px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 999px;
+                        background: #2A3040;
+
+                        Rectangle {
+                            x: 0px;
+                            y: 0px;
+                            height: 6px;
+                            border-radius: 999px;
+                            background: Tokens.primary;
+                            width: reader-total-pages > 0 ? parent.width * ((reader-page-index + 1) / reader-total-pages) : 0px;
+                        }
+                    }
+
+                    if reader-mode == 2 : Text {
+                        text: is-compact
+                            ? (reader-webtoon-pages.length + " / " + reader-total-pages + " hal")
+                            : ("Gulir ke bawah (" + reader-webtoon-pages.length + " / " + reader-total-pages + " hal)");
+                        color: #9AA3B5;
+                        font-size: 12px;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    if !is-compact && reader-mode == 2 : HorizontalLayout {
+                        spacing: 6px;
+                        ActionButton { y: (parent.height - self.height) / 2; label: "10%"; has-icon: false; primary: Math.round(reader-zoom * 100) == 10; clicked => { reader-zoom = 0.10; } }
+                        ActionButton { y: (parent.height - self.height) / 2; label: "25%"; has-icon: false; primary: Math.round(reader-zoom * 100) == 25; clicked => { reader-zoom = 0.25; } }
+                        ActionButton { y: (parent.height - self.height) / 2; label: "50%"; has-icon: false; primary: Math.round(reader-zoom * 100) == 50; clicked => { reader-zoom = 0.50; } }
+                        ActionButton { y: (parent.height - self.height) / 2; label: "75%"; has-icon: false; primary: Math.round(reader-zoom * 100) == 75; clicked => { reader-zoom = 0.75; } }
+                        ActionButton { y: (parent.height - self.height) / 2; label: "100%"; has-icon: false; primary: Math.round(reader-zoom * 100) == 100; clicked => { reader-zoom = 1.00; } }
+                    }
+
+                    if reader-mode != 2 : Text {
+                        text: (reader-page-index + 1) + " / " + reader-total-pages;
+                        color: #E8EAF0;
+                        font-size: 13px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+
+                    ActionButton {
+                        y: (parent.height - self.height) / 2;
+                        label: (reader-mode == 2 || (reader-page-index + 1 >= reader-total-pages && reader-has-next-chapter)) ? "Ch. Berikutnya" : "Next";
+                        icon: @image-url("icons/arrow-right.svg");
+                        primary: true;
+                        enabled: reader-mode != 2 || reader-has-next-chapter;
+                        clicked => {
+                            if (reader-mode == 2 || (reader-page-index + 1 >= reader-total-pages && reader-has-next-chapter)) {
+                                root.reader-next-chapter();
+                            } else {
+                                root.reader-next-page();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

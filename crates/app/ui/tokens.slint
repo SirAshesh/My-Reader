@@ -1,0 +1,42 @@
+// Design tokens aligned with design.md (Dark, AMOLED, Light)
+export global Tokens {
+    // 0 = Dark (default), 1 = AMOLED, 2 = Light
+    in-out property <int> theme-mode: 0;
+    // True while the reader is open: buttons use fixed dark styling regardless of theme
+    in-out property <bool> reader-active: false;
+
+    out property <color> bg:
+        theme-mode == 1 ? #000000 :
+        theme-mode == 2 ? #F6F7FA : #0F1115;
+
+    out property <color> surface:
+        theme-mode == 1 ? #0A0A0A :
+        theme-mode == 2 ? #FFFFFF : #171A21;
+
+    out property <color> surface-2:
+        theme-mode == 1 ? #141720 :
+        theme-mode == 2 ? #EEF0F5 : #1F2430;
+
+    out property <color> border:
+        theme-mode == 1 ? #1E222E :
+        theme-mode == 2 ? #DDE1EA : #2A3040;
+
+    out property <color> text:
+        theme-mode == 2 ? #14171F : #E8EAF0;
+
+    out property <color> text-muted:
+        theme-mode == 2 ? #5B6475 : #9AA3B5;
+
+    out property <color> primary:
+        theme-mode == 2 ? #4F5DE8 : #7C8CFF;
+
+    out property <color> primary-container:
+        theme-mode == 2 ? #E0E3FF : #2A3170;
+
+    out property <color> primary-on-container:
+        theme-mode == 2 ? #2B36A8 : #C9D1FF;
+
+    out property <color> success: #4ADE80;
+    out property <color> warning: #FBBF24;
+    out property <color> error: #F87171;
+}
